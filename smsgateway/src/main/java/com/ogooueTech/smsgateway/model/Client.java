@@ -1,9 +1,11 @@
 package com.ogooueTech.smsgateway.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.ogooueTech.smsgateway.enums.Role;
 import com.ogooueTech.smsgateway.enums.StatutCompte;
 import com.ogooueTech.smsgateway.enums.TypeCompte;
 import jakarta.persistence.*;
+import lombok.ToString;
 import org.hibernate.annotations.UuidGenerator;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -42,6 +44,8 @@ public class Client implements UserDetails {
 
     // PREPAYE => nb sms restants ; POSTPAYE => consommation du mois
     private Integer soldeNet;
+    @JsonIgnore
+    @ToString.Exclude
     private String motDePasse; // à hasher (BCrypt) côté Manager/espace
 
     @Column(unique = true, nullable = false)
@@ -195,7 +199,7 @@ public class Client implements UserDetails {
 
 
     @Override
-    public String getPassword() {
+        public String getPassword() {
         return this.motDePasse;
     }
 

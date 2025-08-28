@@ -1,63 +1,81 @@
 package com.ogooueTech.smsgateway.controller;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.ogooueTech.smsgateway.model.ClientsContacts;
 import com.ogooueTech.smsgateway.service.ClientsContactsService;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/V1")
-@RequiredArgsConstructor
+@RequestMapping(value = "/api/V1/contacts", produces = MediaType.APPLICATION_JSON_VALUE)
+
+@Validated
 public class ClientsContactsController {
 
     private final ClientsContactsService service;
 
-    @PostMapping("/groups/{groupId}/contacts")
-    public ResponseEntity<ClientsContacts> addToGroup(@PathVariable String groupId,
-                                                      @RequestBody CreateContactRequest req) {
-        var saved = service.addToGroup(groupId, req.getContactNumber(), req.getContactName());
-        return ResponseEntity.created(URI.create("/api/V1/contacts/" + saved.getIdClientsContacts())).body(saved);
+    public ClientsContactsController(ClientsContactsService service) {
+        this.service = service;
     }
 
-    @GetMapping("/groups/{groupId}/contacts")
-    public ResponseEntity<List<ClientsContacts>> listByGroup(@PathVariable String groupId) {
+    /* ---------- Create ---------- */
+    @PostMapping(value = "/create", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ClientsContacts> create(@Valid @RequestBody CreateContactRequest req) {
+        ClientsContacts saved = service.addToGroup(req.groupId(), req.number(), req.name());
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(saved.getIdClientsContacts())
+                .toUri();
+        return ResponseEntity.created(location).body(saved);
+    }
+
+    /* ---------- List by group ---------- */
+    @GetMapping("/group/{groupId}")
+    public ResponseEntity<List<ClientsContacts>> listByGroup(@PathVariable("groupId") @NotBlank String groupId) {
         return ResponseEntity.ok(service.listByGroup(groupId));
     }
 
-    @GetMapping("/contacts/{contactId}")
-    public ResponseEntity<ClientsContacts> get(@PathVariable String contactId) {
-        return ResponseEntity.ok(service.get(contactId));
+    /* ---------- Get one ---------- */
+    @GetMapping("/{id}")
+    public ResponseEntity<ClientsContacts> get(@PathVariable String id) {
+        return ResponseEntity.ok(service.get(id));
     }
 
-    @PatchMapping("/contacts/{contactId}")
-    public ResponseEntity<ClientsContacts> patch(@PathVariable String contactId,
-                                                 @RequestBody PatchContactRequest req) {
-        return ResponseEntity.ok(service.patch(contactId, req.getContactNumber(), req.getContactName()));
+    /* ---------- Patch ---------- */
+    @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ClientsContacts> patch(@PathVariable String id,
+                                                 @Valid @RequestBody PatchContactRequest req) {
+        return ResponseEntity.ok(service.patch(id, req.number(), req.name()));
     }
 
-    @DeleteMapping("/contacts/{contactId}")
-    public ResponseEntity<Void> delete(@PathVariable String contactId) {
-        service.delete(contactId);
+    /* ---------- Delete ---------- */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
+        service.delete(id);
         return ResponseEntity.noContent().build();
     }
 
     // ---------- Payloads ----------
-    @Data
-    public static class CreateContactRequest {
-        @NotBlank
-        private String contactNumber;
-        private String contactName;
-    }
+    public record CreateContactRequest(
+            @NotBlank
+            @JsonAlias({"group_id", "id_clients_groups", "idGroup", "group"})
+            String groupId,
+            @NotBlank String number,
+            String name
+    ) {}
 
-    @Data
-    public static class PatchContactRequest {
-        private String contactNumber;
-        private String contactName;
-    }
+    public record PatchContactRequest(
+            String number,
+            String name
+    ) {}
 }

@@ -2,16 +2,27 @@ package com.ogooueTech.smsgateway.model;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.UuidGenerator;
+import java.time.Instant;
 
 @Entity
 @Table(
-        name = "client_contacts")
+        name = "client_contacts",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_contacts_group_number",
+                columnNames = {"group_id", "contact_number"}
+        )
+)
 public class ClientsContacts {
+
     @Id
     @GeneratedValue
     @UuidGenerator
     @Column(name = "id_clients_contacts", nullable = false, length = 36, updatable = false)
     private String idClientsContacts;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "group_id", nullable = false) // FK NOT NULL en base
+    private ClientsGroups clientsGroup;
 
     @Column(name = "contact_number", nullable = false, length = 32)
     private String contactNumber;
@@ -19,45 +30,36 @@ public class ClientsContacts {
     @Column(name = "contact_name", length = 120)
     private String contactName;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "group_id",
-            nullable = false,
-            foreignKey = @ForeignKey(name = "fk_client_contacts_group")
-    )
-    private ClientsGroups clientsGroup;
+    @Column(name = "created_at", updatable = false)
+    private Instant createdAt;
 
-    // -------------------- Getters / Setters --------------------
+    @Column(name = "updated_at")
+    private Instant updatedAt;
 
-    public String getIdClientsContacts() {
-        return idClientsContacts;
+    @PrePersist
+    void prePersist() {
+        this.createdAt = (this.createdAt == null) ? Instant.now() : this.createdAt;
+        this.updatedAt = this.createdAt;
     }
+    @PreUpdate
+    void preUpdate() { this.updatedAt = Instant.now(); }
 
-    public void setIdClientsContacts(String idClientsContacts) {
-        this.idClientsContacts = idClientsContacts;
-    }
+    // Getters / Setters...
+    public String getIdClientsContacts() { return idClientsContacts; }
+    public void setIdClientsContacts(String id) { this.idClientsContacts = id; }
 
-    public String getContactNumber() {
-        return contactNumber;
-    }
+    public ClientsGroups getClientsGroup() { return clientsGroup; }
+    public void setClientsGroup(ClientsGroups g) { this.clientsGroup = g; }
 
-    public void setContactNumber(String contactNumber) {
-        this.contactNumber = contactNumber;
-    }
+    public String getContactNumber() { return contactNumber; }
+    public void setContactNumber(String n) { this.contactNumber = n; }
 
-    public String getContactName() {
-        return contactName;
-    }
+    public String getContactName() { return contactName; }
+    public void setContactName(String n) { this.contactName = n; }
 
-    public void setContactName(String contactName) {
-        this.contactName = contactName;
-    }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 
-    public ClientsGroups getClientsGroup() {
-        return clientsGroup;
-    }
-
-    public void setClientsGroup(ClientsGroups clientsGroup) {
-        this.clientsGroup = clientsGroup;
-    }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

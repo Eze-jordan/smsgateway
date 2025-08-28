@@ -1,28 +1,46 @@
 package com.ogooueTech.smsgateway.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.hibernate.annotations.UuidGenerator;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
 
+import java.time.Instant;
 @Entity
-@Table(name = "clients_groups")
+@Table(
+        name = "clients_groups",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_client_nomgroupe",
+                        columnNames = {"client_id", "nom_groupe"}
+                )
+        }
+)
 public class ClientsGroups {
-
     @Id
     @GeneratedValue
     @UuidGenerator
-    @Column(name = "id_clients_groups", nullable = false, length = 36, updatable = false)
+    @Column(length = 36)
     private String idClientsGroups;
 
-    @Column(name = "group_name", nullable = false, length = 100)
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "client_id", nullable = false)
+    @JsonIgnore  // <- ne pas sérialiser le client dans la réponse du groupe
+
+    private Client client;
+
+    @Column(name = "nom_groupe", nullable = false, length = 150)
     private String nomGroupe;
 
-    @Column(name = "group_description", length = 255)
+    @Column(name = "description_groupe", length = 500)
     private String descriptionGroupe;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "client_id", nullable = false,
-            foreignKey = @ForeignKey(name = "fk_contact_groupe_client"))
-    private Client client;
+    @Column(updatable = false)
+    private Instant createdAt = Instant.now();
+
+    private Instant updatedAt = Instant.now();
+
 
     // --- Getters / Setters ---
 
@@ -40,6 +58,22 @@ public class ClientsGroups {
 
     public void setNomGroupe(String nomGroupe) {
         this.nomGroupe = nomGroupe;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
     }
 
     public String getDescriptionGroupe() {

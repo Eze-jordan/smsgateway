@@ -1,5 +1,6 @@
 package com.ogooueTech.smsgateway.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.ogooueTech.smsgateway.enums.Role;
 import jakarta.persistence.*;
 import org.hibernate.annotations.UuidGenerator;
@@ -19,6 +20,7 @@ public class Manager  implements UserDetails {
     private String idManager;// identifiant technique interne
     private String nomManager;
     private String prenomManager;
+    @JsonIgnore
     private String motDePasseManager;
     private String email;
     private String numeroTelephoneManager;
