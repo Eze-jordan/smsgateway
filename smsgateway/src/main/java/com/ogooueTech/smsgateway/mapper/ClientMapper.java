@@ -47,7 +47,6 @@ public final class ClientMapper {
         e.setTypeCompte(dto.getTypeCompte());
         e.setRole(dto.getRole());
         // motDePasse : à hasher dans le service si présent
-        e.setMotDePasse(dto.getMotDePasse());
         return e;
     }
 

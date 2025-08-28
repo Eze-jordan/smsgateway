@@ -43,8 +43,10 @@ public class ClientDTO {
     // Champs métier/état
     private Integer soldeNet;
     private StatutCompte statutCompte;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String cleApi;
     // Mot de passe : on l’accepte en entrée mais on ne le renvoie jamais
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String motDePasse;
 
     public String getIdclients() {
