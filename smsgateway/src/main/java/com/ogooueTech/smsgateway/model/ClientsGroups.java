@@ -27,7 +27,6 @@ public class ClientsGroups {
     @ManyToOne(optional = false)
     @JoinColumn(name = "client_id", nullable = false)
     @JsonIgnore  // <- ne pas sérialiser le client dans la réponse du groupe
-
     private Client client;
 
     @Column(name = "nom_groupe", nullable = false, length = 150)

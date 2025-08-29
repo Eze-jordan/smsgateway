@@ -1,16 +1,18 @@
 package com.ogooueTech.smsgateway.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import org.hibernate.annotations.UuidGenerator;
+
 import java.time.Instant;
 
 @Entity
 @Table(
         name = "client_contacts",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_contacts_group_number",
-                columnNames = {"group_id", "contact_number"}
-        )
+        indexes = {
+                @Index(name = "ix_contacts_group", columnList = "group_id"),
+                @Index(name = "ix_contacts_client", columnList = "client_id")
+        }
 )
 public class ClientsContacts {
 
@@ -20,9 +22,15 @@ public class ClientsContacts {
     @Column(name = "id_clients_contacts", nullable = false, length = 36, updatable = false)
     private String idClientsContacts;
 
+    @JsonIgnoreProperties({"hibernateLazyInitializer","handler"})
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "group_id", nullable = false) // FK NOT NULL en base
+    @JoinColumn(name = "group_id", nullable = false)
     private ClientsGroups clientsGroup;
+
+
+    // 🔴 dénormalisé: pour l'unicité (client_id, lower(contact_number))
+    @Column(name = "client_id", nullable = false, length = 36)
+    private String clientId;
 
     @Column(name = "contact_number", nullable = false, length = 32)
     private String contactNumber;
@@ -38,18 +46,31 @@ public class ClientsContacts {
 
     @PrePersist
     void prePersist() {
-        this.createdAt = (this.createdAt == null) ? Instant.now() : this.createdAt;
-        this.updatedAt = this.createdAt;
+        if (createdAt == null) createdAt = Instant.now();
+        updatedAt = createdAt;
+        // sync clientId depuis le groupe
+        if (clientsGroup != null && clientsGroup.getClient() != null) {
+            this.clientId = clientsGroup.getClient().getIdclients();
+        }
     }
-    @PreUpdate
-    void preUpdate() { this.updatedAt = Instant.now(); }
 
-    // Getters / Setters...
+    @PreUpdate
+    void preUpdate() {
+        updatedAt = Instant.now();
+        if (clientsGroup != null && clientsGroup.getClient() != null) {
+            this.clientId = clientsGroup.getClient().getIdclients();
+        }
+    }
+
+    // Getters / Setters
     public String getIdClientsContacts() { return idClientsContacts; }
     public void setIdClientsContacts(String id) { this.idClientsContacts = id; }
 
     public ClientsGroups getClientsGroup() { return clientsGroup; }
     public void setClientsGroup(ClientsGroups g) { this.clientsGroup = g; }
+
+    public String getClientId() { return clientId; }
+    public void setClientId(String clientId) { this.clientId = clientId; }
 
     public String getContactNumber() { return contactNumber; }
     public void setContactNumber(String n) { this.contactNumber = n; }
