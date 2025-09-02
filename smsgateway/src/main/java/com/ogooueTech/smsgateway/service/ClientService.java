@@ -20,12 +20,15 @@ public class ClientService {
     private final ClientRepository clientRepository;
     private final PasswordEncoder passwordEncoder;
     private final NotificationService notificationService;
+    private final ClientsGroupsServiceImpl clientsGroupsServiceImpl; // AJOUT
+
 
     // Injection des dépendances via constructeur
-    public ClientService(ClientRepository clientRepository, PasswordEncoder passwordEncoder, NotificationService notificationService) {
+    public ClientService(ClientRepository clientRepository, PasswordEncoder passwordEncoder, NotificationService notificationService, ClientsGroupsServiceImpl clientsGroupsServiceImpl) {
         this.clientRepository = clientRepository;
         this.passwordEncoder = passwordEncoder;
         this.notificationService = notificationService;
+        this.clientsGroupsServiceImpl = clientsGroupsServiceImpl;
     }
 
     // Compteur interne pour générer les ID clients (6 chiffres)
@@ -154,7 +157,10 @@ public class ClientService {
         // Sauvegarde en base
         Client saved = clientRepository.save(entity);
 
-        // Envoi email d’accès au client avec identifiants + clé API
+        // AJOUT 👉 crée le groupe par défaut "Contacts" pour ce client
+        clientsGroupsServiceImpl.createDefaultGroup(saved);
+
+        // ensuite seulement on envoie l'email
         notificationService.envoyerAccesClient(saved, rawPassword);
 
         // Retourne le DTO
@@ -167,6 +173,40 @@ public class ClientService {
     public List<ClientDTO> findAll() {
         return clientRepository.findAll().stream().map(ClientMapper::toDto).toList();
     }
+
+
+    /**
+     * Permet à un client de modifier son mot de passe
+     * - Vérifie que le client existe
+     * - Vérifie que l'ancien mot de passe est correct
+     * - Encode et sauvegarde le nouveau mot de passe
+     *
+     * @param clientId identifiant du client
+     * @param oldPassword ancien mot de passe (en clair)
+     * @param newPassword nouveau mot de passe (en clair)
+     */
+    public void changePassword(String clientId, String oldPassword, String newPassword) {
+        // Récupère le client
+        Client client = clientRepository.findById(clientId)
+                .orElseThrow(() -> new EntityNotFoundException("Client introuvable: " + clientId));
+
+        // Vérifie que l'ancien mot de passe correspond
+        if (!passwordEncoder.matches(oldPassword, client.getMotDePasse())) {
+            throw new IllegalArgumentException("Ancien mot de passe incorrect");
+        }
+
+        // Vérifie que le nouveau mot de passe n’est pas vide
+        if (newPassword == null || newPassword.isBlank()) {
+            throw new IllegalArgumentException("Le nouveau mot de passe ne peut pas être vide");
+        }
+
+        // Encode et met à jour le nouveau mot de passe
+        client.setMotDePasse(passwordEncoder.encode(newPassword));
+
+        // Sauvegarde en base
+        clientRepository.save(client);
+    }
+
 
     /**
      * Récupère un client par son ID

@@ -1,15 +1,27 @@
 package com.ogooueTech.smsgateway.service;
 
 import com.ogooueTech.smsgateway.model.Client;
+import com.ogooueTech.smsgateway.model.Manager;
 import com.ogooueTech.smsgateway.model.Validation;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
 @Service
 public class NotificationService {
     JavaMailSender javaMailSender;
+    // 🔑 injection de l'URL du front (par défaut = app.mondomaine.com si rien n’est défini)
+    @Value("${app.frontend.reset-url.client}")
+    private String resetPasswordUrlClient;
+
+    @Value("${app.frontend.reset-url.manager}")
+    private String resetPasswordUrlManager;
 
     public NotificationService(JavaMailSender javaMailSender) {
         this.javaMailSender = javaMailSender;
@@ -93,6 +105,57 @@ public class NotificationService {
         }
     }
 
+    public void envoyerResetClient(Client client, String token) {
+        try {
+            String link = resetPasswordUrlClient + "?token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+
+            MimeMessage message = javaMailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom("notify@eservices-gabon.com");
+            helper.setTo(client.getEmail());
+            helper.setSubject("Réinitialisation de votre mot de passe");
+
+            String html = """
+                        <h2>Réinitialisation de mot de passe</h2>
+                        <p>Bonjour %s,</p>
+                        <p>Vous pouvez réinitialiser votre mot de passe en cliquant sur le lien ci-dessous :</p>
+                        <p><a href="%s">%s</a></p>
+                        <p>Ce lien est valable pendant une durée limitée.</p>
+                    """.formatted(
+                    client.getRaisonSociale() != null ? client.getRaisonSociale() : "Client",
+                    link, link
+            );
+
+            helper.setText(html, true);
+            javaMailSender.send(message);
+        } catch (MessagingException e) {
+            e.printStackTrace();
+        }
+    }
+    public void envoyerResetManager(Manager manager, String token) {
+        try {
+            String link = resetPasswordUrlManager + "?token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+
+            MimeMessage message = javaMailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom("notify@eservices-gabon.com");
+            helper.setTo(manager.getEmail());
+            helper.setSubject("Réinitialisation de votre mot de passe Manager");
+
+            String html = """
+            <h2>Réinitialisation du mot de passe</h2>
+            <p>Bonjour %s %s,</p>
+            <p>Cliquez sur le lien ci-dessous pour réinitialiser votre mot de passe :</p>
+            <p><a href="%s">%s</a></p>
+            <p>⏳ Ce lien est valable pendant une durée limitée.</p>
+        """.formatted(manager.getNomManager(), manager.getPrenomManager(), link, link);
+
+            helper.setText(html, true);
+            javaMailSender.send(message);
+        } catch (MessagingException e) {
+            e.printStackTrace();
+        }
+    }
 
 
 }
