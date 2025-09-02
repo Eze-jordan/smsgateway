@@ -23,7 +23,6 @@ public class Client implements UserDetails {
     @Column(name = "id_client", length = 6, nullable = false, unique = true)
     private String idclients;
 // identifiant technique interne
-
     private String raisonSociale;
     private String secteurActivite;
     private String ville;
