@@ -1,5 +1,6 @@
 package com.ogooueTech.smsgateway.controller;
 
+import com.ogooueTech.smsgateway.dtos.ChangePasswordRequest;
 import com.ogooueTech.smsgateway.dtos.ClientDTO;
 import com.ogooueTech.smsgateway.service.ClientService;
 import jakarta.validation.Valid;
@@ -29,6 +30,26 @@ public class ClientController {
         return ResponseEntity
                 .created(URI.create("/api/V1/clients/" + saved.getIdclients()))
                 .body(saved);
+    }
+
+    /**
+     * Endpoint pour modifier le mot de passe d'un client
+     * @param clientId id du client
+     * @param request payload contenant oldPassword et newPassword
+     */
+    @PatchMapping("/{clientId}/password")
+    public ResponseEntity<?> changePassword(
+            @PathVariable String clientId,
+            @Valid @RequestBody ChangePasswordRequest request) {
+
+        try {
+            clientService.changePassword(clientId, request.getOldPassword(), request.getNewPassword());
+            return ResponseEntity.ok("Mot de passe mis à jour avec succès");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Erreur serveur : " + e.getMessage());
+        }
     }
 
     @GetMapping

@@ -50,6 +50,8 @@ public class ClientsGroupsServiceImpl implements ClientsGroupsService {
         entity.setDescriptionGroupe(description);
 
         return groupsRepo.save(entity);
+
+
     }
 
     /**
@@ -151,7 +153,7 @@ public class ClientsGroupsServiceImpl implements ClientsGroupsService {
         ClientsGroups entity = new ClientsGroups();
         entity.setClient(client);
         entity.setNomGroupe(defaultName);
-        entity.setDescriptionGroupe("Groupe créé automatiquement");
+        entity.setDescriptionGroupe("Groupe des contacts");
 
         return groupsRepo.save(entity);
     }

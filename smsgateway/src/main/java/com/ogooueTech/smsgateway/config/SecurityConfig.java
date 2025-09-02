@@ -57,6 +57,8 @@ public class SecurityConfig {
                                 "/api/V1/managers/activation",
                                 "/api/V1/managers/resend-otp",
                                 "/api/V1/auth/**",
+                                "/api/V1/password/forgot",
+                                "/api/V1/password/reset",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"
                         ).permitAll()

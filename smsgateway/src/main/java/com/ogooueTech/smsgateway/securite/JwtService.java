@@ -65,4 +65,72 @@ public class JwtService {
         return extractAllClaims(token).get(claimKey, String.class);
     }
 
+    // ======= AJOUTER DANS JwtService =======
+
+    /** Génère un JWT court pour réinitialisation de mot de passe.
+     *  - subject: clientId (ou email si tu préfères)
+     *  - claim 'typ': 'pwd_reset'
+     *  - expiration en minutes (ex: 30)
+     */
+    public String generatePasswordResetToken(String subject /* clientId ou email */, int expiresInMinutes) {
+        long now = System.currentTimeMillis();
+        return Jwts.builder()
+                .setSubject(subject)
+                .claim("typ", "pwd_reset")
+                .setIssuedAt(new Date(now))
+                .setExpiration(new Date(now + expiresInMinutes * 60_000L))
+                .signWith(secretKey, SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    /** Vérifie que le token est un jeton de reset valide (signature + typ + non expiré). */
+    public boolean isPasswordResetTokenValid(String token) {
+        try {
+            Claims claims = Jwts.parserBuilder()
+                    .setSigningKey(secretKey)
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody();
+
+            // Vérifie le type
+            Object typ = claims.get("typ");
+            if (typ == null || !"pwd_reset".equals(typ.toString())) return false;
+
+            // Vérifie l’expiration
+            Date exp = claims.getExpiration();
+            return exp != null && exp.after(new Date());
+        } catch (Exception e) {
+            return false; // signature invalide, token mal formé, expiré, etc.
+        }
+    }
+
+    /** Extrait le "subject" (clientId ou email) du jeton de reset (sans autre vérif). */
+    public String extractSubjectFromPasswordResetToken(String token) {
+        Claims claims = Jwts.parserBuilder()
+                .setSigningKey(secretKey)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+        return claims.getSubject();
+    }
+
+    /** (Optionnel) Lève des exceptions détaillées si invalide, utile côté service. */
+    public void assertValidPasswordResetToken(String token) {
+        Claims claims = Jwts.parserBuilder()
+                .setSigningKey(secretKey)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+
+        Object typ = claims.get("typ");
+        if (typ == null || !"pwd_reset".equals(typ.toString())) {
+            throw new IllegalArgumentException("Type de jeton invalide");
+        }
+        Date exp = claims.getExpiration();
+        if (exp == null || !exp.after(new Date())) {
+            throw new IllegalArgumentException("Jeton expiré");
+        }
+    }
+
+
 }
