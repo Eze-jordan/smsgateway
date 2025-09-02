@@ -13,15 +13,17 @@ public class RepositoryDataService {
 
     private final RepositoryDataRepository repository;
 
+    // Injection du repository via constructeur
     public RepositoryDataService(RepositoryDataRepository repository) {
         this.repository = repository;
     }
-    // 🔍 Récupérer par catégorie
+
+    // 🔍 Récupérer toutes les données appartenant à une catégorie donnée
     public ResponseEntity<List<RepositoryData>> getAllByCategory(String refCategory) {
         return ResponseEntity.ok(repository.findByRefCategory(refCategory));
     }
 
-    // 🔍 Récupérer par ID
+    // 🔍 Récupérer une donnée par son ID
     public ResponseEntity<?> getById(Long refID) {
         Optional<RepositoryData> data = repository.findById(refID);
         if (data.isPresent()) {
@@ -31,8 +33,7 @@ public class RepositoryDataService {
         }
     }
 
-
-    // 🔍 Recherche dans toutes les colonnes textuelles
+    // 🔍 Recherche par mot-clé dans toutes les colonnes textuelles (keyValue, value1...value4)
     public ResponseEntity<List<RepositoryData>> search(String keyword) {
         List<RepositoryData> results = repository
                 .findByKeyValueContainingIgnoreCaseOrValue1ContainingIgnoreCaseOrValue2ContainingIgnoreCaseOrValue3ContainingIgnoreCaseOrValue4ContainingIgnoreCase(
@@ -40,7 +41,7 @@ public class RepositoryDataService {
         return ResponseEntity.ok(results);
     }
 
-    // ✅ Créer une nouvelle entrée
+    // ✅ Créer une nouvelle entrée dans la base
     public ResponseEntity<?> create(RepositoryData repositoryData) {
         try {
             RepositoryData saved = repository.save(repositoryData);
@@ -50,6 +51,7 @@ public class RepositoryDataService {
         }
     }
 
+    // ✅ Créer plusieurs entrées en une seule opération (insertion en lot)
     public ResponseEntity<?> createBatch(List<RepositoryData> dataList) {
         try {
             List<RepositoryData> saved = repository.saveAll(dataList);
@@ -59,11 +61,12 @@ public class RepositoryDataService {
         }
     }
 
-    // ♻️ Mettre à jour une entrée existante
+    // ♻️ Mettre à jour une entrée existante identifiée par son ID
     public ResponseEntity<?> update(Long refID, RepositoryData updatedData) {
         Optional<RepositoryData> existing = repository.findById(refID);
         if (existing.isPresent()) {
             RepositoryData data = existing.get();
+            // Mise à jour des champs
             data.setKeyValue(updatedData.getKeyValue());
             data.setValue1(updatedData.getValue1());
             data.setValue2(updatedData.getValue2());
@@ -76,7 +79,7 @@ public class RepositoryDataService {
         }
     }
 
-    // ❌ Supprimer par ID
+    // ❌ Supprimer une donnée par son ID
     public ResponseEntity<?> delete(Long refID) {
         if (repository.existsById(refID)) {
             repository.deleteById(refID);
@@ -85,16 +88,17 @@ public class RepositoryDataService {
             return ResponseEntity.status(404).body("Donnée introuvable pour suppression");
         }
     }
-    // 🔹 Récupérer toutes les données
 
+    // 🔹 Récupérer toutes les données disponibles
     public ResponseEntity<List<RepositoryData>> getAll() {
         List<RepositoryData> list = repository.findAll();
         return ResponseEntity.ok(list);
     }
+
+    // 🔹 Récupérer la liste des catégories distinctes (évite doublons)
     public ResponseEntity<List<String>> getAllDistinctRefCategories() {
         List<String> categories = repository.findDistinctRefCategory();
         return ResponseEntity.ok(categories);
     }
-
 
 }

@@ -69,10 +69,8 @@ public class NotificationService {
                   <li><strong>ID Client :</strong> %s</li>
                   <li><strong>Email :</strong> %s</li>
                   <li><strong>Mot de passe (temporaire) :</strong> %s</li>
-                  <li><strong>Clé API :</strong> %s</li>
                 </ul>
 
-                <p>👉 Pour l’API, utilisez l’en-tête <code>X-API-Key: %s</code>.</p>
                 <p>⚠️ Par sécurité, veuillez changer votre mot de passe à la première connexion.</p>
 
                 <p style="color: #888; font-size: 12px; text-align: center;">
@@ -85,9 +83,7 @@ public class NotificationService {
                     client.getRaisonSociale() != null ? client.getRaisonSociale() : "Client",
                     client.getIdclients(),
                     client.getEmail(),
-                    rawPassword,
-                    client.getCleApi(),
-                    client.getCleApi()
+                    rawPassword
             );
 
             helper.setText(html, true);
