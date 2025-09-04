@@ -1,6 +1,6 @@
 package com.ogooueTech.smsgateway.enums;
 
-public enum StatutSms {
+public enum SmsStatus {
     BROUILLON,
     EN_ATTENTE,
     EN_COURS,

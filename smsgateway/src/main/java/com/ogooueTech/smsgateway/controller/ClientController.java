@@ -3,6 +3,7 @@ package com.ogooueTech.smsgateway.controller;
 import com.ogooueTech.smsgateway.dtos.ChangePasswordRequest;
 import com.ogooueTech.smsgateway.dtos.ClientDTO;
 import com.ogooueTech.smsgateway.service.ClientService;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/V1/clients")
@@ -76,4 +78,17 @@ public class ClientController {
         clientService.delete(id);
         return ResponseEntity.noContent().build();
     }
+    @GetMapping("/{id}/apikey")
+    public ResponseEntity<?> getApiKey(@PathVariable String id) {
+        try {
+            String apiKey = clientService.getApiKeyByClientId(id);
+            return ResponseEntity.ok(Map.of("clientId", id, "apiKey", apiKey));
+        } catch (EntityNotFoundException ex) {
+            return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Erreur serveur", "details", ex.getMessage()));
+        }
+    }
+
 }

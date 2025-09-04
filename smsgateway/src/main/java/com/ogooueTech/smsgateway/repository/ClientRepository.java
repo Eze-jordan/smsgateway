@@ -9,4 +9,8 @@ import java.util.Optional;
 public interface ClientRepository extends JpaRepository<Client, String> {
     boolean existsByEmail(String email);
     boolean existsByCleApi(String cleApi);
-    Optional<Client> findByEmail(String email);}
+    Optional<Client> findByEmail(String email);
+    Optional<Client> findByCleApi(String cleApi); // <-- AJOUT
+}
+
+
