@@ -254,4 +254,21 @@ public class ClientService {
         clientRepository.deleteById(id);
     }
 
+    /** Récupère la clé API via l'ID client. */
+    @Transactional(Transactional.TxType.SUPPORTS)
+    public String getApiKeyByClientId(String clientId) {
+        Client c = clientRepository.findById(clientId)
+                .orElseThrow(() -> new EntityNotFoundException("Client introuvable: " + clientId));
+        return c.getCleApi();
+    }
+
+    /** Récupère la clé API via l'email du client. */
+    @Transactional(Transactional.TxType.SUPPORTS)
+    public String getApiKeyByEmail(String email) {
+        Client c = clientRepository.findByEmail(email)
+                .orElseThrow(() -> new EntityNotFoundException("Client introuvable avec l'email: " + email));
+        return c.getCleApi();
+    }
+
+
 }

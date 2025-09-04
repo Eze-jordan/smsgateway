@@ -1,5 +1,5 @@
 package com.ogooueTech.smsgateway.enums;
 
-public enum TypeSms {
+public enum SmsType {
     UNIDES, MULDES, MULDESP
 }
