@@ -17,5 +17,6 @@ public interface SmsRecipientRepository extends JpaRepository<SmsRecipient, Long
 
     boolean existsBySms_RefAndStatut(String ref, SmsStatus statut);
 
-    List<SmsRecipient> findBySms_RefIn(Collection<String> refs);
+
+    List<SmsRecipient> findBySms_RefIn(List<String> refs);
 }

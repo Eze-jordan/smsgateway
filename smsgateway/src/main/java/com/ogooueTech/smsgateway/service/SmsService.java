@@ -131,15 +131,47 @@ public class SmsService {
     /* ---------- Envoi ---------- */
 
     public void envoyerImmediate(SmsMessage sms) {
+        // ===== AJOUT: verrouillage client + règles PRE/POST-payé =====
+        Client client = clientRepo.lockById(sms.getClientId())
+                .orElseThrow(() -> new IllegalArgumentException("Client introuvable: " + sms.getClientId()));
+
+        int toSend;
+        List<SmsRecipient> recs = List.of();
+
+        if (sms.getType() == SmsType.UNIDES) {
+            toSend = 1;
+        } else if (sms.getType() == SmsType.MULDES || sms.getType() == SmsType.MULDESP) {
+            recs = recRepo.findBySms_RefAndStatut(sms.getRef(), SmsStatus.EN_ATTENTE);
+            toSend = recs.size();
+            if (toSend == 0) {
+                sms.setStatut(SmsStatus.ENVOYE);
+                smsRepo.save(sms);
+                return;
+            }
+        } else {
+            // types inconnus => rien à faire
+            return;
+        }
+
+        // Prépayé : débiter avant l’envoi (bloque si insuffisant)
+        if (isPrepaye(client)) {
+            debitPrepayeOuFail(client, toSend);
+        }
+
+        // Envoi effectif
         if (sms.getType() == SmsType.UNIDES) {
             envoyerUnitaire(sms.getDestinataire(), sms);
-        } else if (sms.getType() == SmsType.MULDES || sms.getType() == SmsType.MULDESP) {
-            // 🔁 ciblé (plus de findAll())
-            var recs = recRepo.findBySms_RefAndStatut(sms.getRef(), SmsStatus.EN_ATTENTE);
+        } else {
             for (var r : recs) {
                 envoyerUnitaire(r.getNumero(), sms, r);
             }
         }
+
+        // Postpayé : incrémenter consommation réelle
+        if (isPostpaye(client)) {
+            creditPostpaye(client, toSend);
+        }
+
         sms.setStatut(SmsStatus.ENVOYE);
         smsRepo.save(sms);
     }
@@ -162,8 +194,41 @@ public class SmsService {
                     sms.getRef(), SmsStatus.EN_ATTENTE, PageRequest.of(0, quota)
             ).getContent();
 
+            // ===== AJOUT: gestion solde PRE/POST-payé =====
+            if (pageRecipients.isEmpty()) {
+                sms.setStatut(SmsStatus.ENVOYE);
+                smsRepo.save(sms);
+                continue;
+            }
+
+            Client client = clientRepo.lockById(sms.getClientId())
+                    .orElseThrow(() -> new IllegalArgumentException("Client introuvable: " + sms.getClientId()));
+
+            int toSend = pageRecipients.size();
+
+            if (isPrepaye(client)) {
+                int solde = getSoldeNet(client);
+                if (solde <= 0) {
+                    // pas de solde => on reprogramme sans envoyer
+                    sms.setProchaineHeureEnvoi(now.plusMinutes(interval));
+                    smsRepo.save(sms);
+                    continue;
+                }
+                // si solde < à envoyer, on tronque
+                if (solde < toSend) {
+                    toSend = solde;
+                    pageRecipients = pageRecipients.subList(0, toSend);
+                }
+                // débiter le nombre réellement envoyé
+                debitPrepayeOuFail(client, toSend);
+            }
+
             for (var r : pageRecipients) {
                 envoyerUnitaire(r.getNumero(), sms, r);
+            }
+
+            if (isPostpaye(client)) {
+                creditPostpaye(client, toSend);
             }
 
             boolean reste = recRepo.existsBySms_RefAndStatut(sms.getRef(), SmsStatus.EN_ATTENTE);
@@ -314,5 +379,67 @@ public class SmsService {
                         parseDestinataires(m.getDestinataire())
                 )
         ));
+    }
+
+    /* ===================== AJOUT: helpers PRE/POST-payé ===================== */
+
+    private boolean isPrepaye(Client c) {
+        return "PREPAYE".equalsIgnoreCase(String.valueOf(getTypeCompte(c)));
+    }
+    private boolean isPostpaye(Client c) {
+        return "POSTPAYE".equalsIgnoreCase(String.valueOf(getTypeCompte(c)));
+    }
+
+    private void debitPrepayeOuFail(Client client, int nbSms) {
+        int solde = getSoldeNet(client);
+        if (solde <= 0)
+            throw new IllegalStateException("Solde insuffisant : votre compte prépayé est à 0. Veuillez recharger.");
+        if (solde < nbSms)
+            throw new IllegalStateException("Solde insuffisant : " + solde + " SMS restants, " + nbSms + " requis.");
+        setSoldeNet(client, solde - nbSms);
+        clientRepo.save(client);
+    }
+
+    private void creditPostpaye(Client client, int nbSms) {
+        int solde = getSoldeNet(client);
+        setSoldeNet(client, solde + nbSms);
+        clientRepo.save(client);
+    }
+
+    // Ces trois helpers reflètent ceux utilisés dans CreditService pour s'adapter à ta classe Client
+    private Object getTypeCompte(Client c) {
+        try {
+            return c.getClass().getMethod("getTypeCompte").invoke(c);
+        } catch (Exception ignore) {
+            try {
+                return c.getClass().getMethod("getType_compte").invoke(c);
+            } catch (Exception e) {
+                throw new IllegalStateException("Client: getter typeCompte/type_compte introuvable");
+            }
+        }
+    }
+    private int getSoldeNet(Client c) {
+        try {
+            Object v = c.getClass().getMethod("getSoldeNet").invoke(c);
+            return v == null ? 0 : ((Number) v).intValue();
+        } catch (Exception ignore) {
+            try {
+                Object v = c.getClass().getMethod("getSolde_net").invoke(c);
+                return v == null ? 0 : ((Number) v).intValue();
+            } catch (Exception e) {
+                throw new IllegalStateException("Client: getter soldeNet/solde_net introuvable");
+            }
+        }
+    }
+    private void setSoldeNet(Client c, int value) {
+        try {
+            c.getClass().getMethod("setSoldeNet", Integer.class).invoke(c, value);
+        } catch (Exception ignore) {
+            try {
+                c.getClass().getMethod("setSolde_net", Integer.class).invoke(c, value);
+            } catch (Exception e) {
+                throw new IllegalStateException("Client: setter soldeNet/solde_net introuvable");
+            }
+        }
     }
 }

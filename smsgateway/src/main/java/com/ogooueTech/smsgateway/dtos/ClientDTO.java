@@ -11,6 +11,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ClientDTO {
@@ -37,7 +39,7 @@ public class ClientDTO {
     // Alias expéditeur (11 chars max)
     @Size(max = 11)
     private String emetteur;
-    private Double coutSmsTtc;
+    private BigDecimal coutSmsTtc;
     private TypeCompte typeCompte;
     private Role role;
     // Champs métier/état
@@ -129,11 +131,11 @@ public class ClientDTO {
         this.emetteur = emetteur;
     }
 
-    public Double getCoutSmsTtc() {
+    public BigDecimal getCoutSmsTtc() {
         return coutSmsTtc;
     }
 
-    public void setCoutSmsTtc(Double coutSmsTtc) {
+    public void setCoutSmsTtc(BigDecimal coutSmsTtc) {
         this.coutSmsTtc = coutSmsTtc;
     }
 
