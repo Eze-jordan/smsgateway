@@ -1,5 +1,6 @@
 package com.ogooueTech.smsgateway.service;
 
+import com.ogooueTech.smsgateway.dtos.SmsMuldesResponse;
 import com.ogooueTech.smsgateway.enums.SmsStatus;
 import com.ogooueTech.smsgateway.enums.SmsType;
 import com.ogooueTech.smsgateway.model.Client;
@@ -8,11 +9,14 @@ import com.ogooueTech.smsgateway.model.SmsRecipient;
 import com.ogooueTech.smsgateway.repository.ClientRepository;
 import com.ogooueTech.smsgateway.repository.SmsMessageRepository;
 import com.ogooueTech.smsgateway.repository.SmsRecipientRepository;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -129,11 +133,12 @@ public class SmsService {
     public void envoyerImmediate(SmsMessage sms) {
         if (sms.getType() == SmsType.UNIDES) {
             envoyerUnitaire(sms.getDestinataire(), sms);
-        } else if (sms.getType() == SmsType.MULDES) {
-            var recs = recRepo.findAll().stream()
-                    .filter(r -> r.getSms().getRef().equals(sms.getRef()) && r.getStatut() == SmsStatus.EN_ATTENTE)
-                    .toList();
-            for (var r : recs) envoyerUnitaire(r.getNumero(), sms, r);
+        } else if (sms.getType() == SmsType.MULDES || sms.getType() == SmsType.MULDESP) {
+            // 🔁 ciblé (plus de findAll())
+            var recs = recRepo.findBySms_RefAndStatut(sms.getRef(), SmsStatus.EN_ATTENTE);
+            for (var r : recs) {
+                envoyerUnitaire(r.getNumero(), sms, r);
+            }
         }
         sms.setStatut(SmsStatus.ENVOYE);
         smsRepo.save(sms);
@@ -152,15 +157,16 @@ public class SmsService {
             int quota = Math.max(1, sms.getNbParJour() == null ? 1 : sms.getNbParJour());
             int interval = Math.max(1, sms.getIntervalleMinutes() == null ? 1 : sms.getIntervalleMinutes());
 
-            var aEnvoyer = recRepo.findAll().stream()
-                    .filter(r -> r.getSms().getRef().equals(sms.getRef()) && r.getStatut() == SmsStatus.EN_ATTENTE)
-                    .limit(quota)
-                    .toList();
+            // 🔁 ciblé + pagination
+            var pageRecipients = recRepo.findBySms_RefAndStatut(
+                    sms.getRef(), SmsStatus.EN_ATTENTE, PageRequest.of(0, quota)
+            ).getContent();
 
-            for (var r : aEnvoyer) envoyerUnitaire(r.getNumero(), sms, r);
+            for (var r : pageRecipients) {
+                envoyerUnitaire(r.getNumero(), sms, r);
+            }
 
-            boolean reste = recRepo.findAll().stream()
-                    .anyMatch(r -> r.getSms().getRef().equals(sms.getRef()) && r.getStatut() == SmsStatus.EN_ATTENTE);
+            boolean reste = recRepo.existsBySms_RefAndStatut(sms.getRef(), SmsStatus.EN_ATTENTE);
 
             if (!reste) {
                 sms.setStatut(SmsStatus.ENVOYE);
@@ -195,5 +201,118 @@ public class SmsService {
     private void validateBody(String body) {
         if (body == null || body.isBlank() || body.length() > 160)
             throw new IllegalArgumentException("Corps de SMS invalide (1..160)");
+    }
+
+    // Récupérer les SMS envoyés à un utilisateur (par numéro)
+    public List<SmsMessage> getSmsByDestinataire(String numero) {
+        return smsRepo.findByDestinataire(numero);
+    }
+
+    // Récupérer uniquement les SMS déjà envoyés (statut = ENVOYE)
+    public List<SmsMessage> getSmsEnvoyesByDestinataire(String numero) {
+        return smsRepo.findByDestinataireAndStatut(numero, SmsStatus.ENVOYE);
+    }
+
+    public Page<SmsMessage> getUnidesByClient(String clientId, Integer page, Integer size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return smsRepo.findByClientIdAndType(clientId, SmsType.UNIDES, pageable);
+    }
+
+    public Page<SmsMessage> getUnidesByClientAndStatut(String clientId, SmsStatus statut, Integer page, Integer size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return smsRepo.findByClientIdAndTypeAndStatut(clientId, SmsType.UNIDES, statut, pageable);
+    }
+
+    public Page<SmsMessage> getUnidesByClientBetweenDates(
+            String clientId, LocalDateTime start, LocalDateTime end, SmsStatus statut,
+            Integer page, Integer size
+    ) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        if (statut == null) {
+            return smsRepo.findByClientIdAndTypeBetweenDates(clientId, SmsType.UNIDES, start, end, pageable);
+        }
+        return smsRepo.findByClientIdAndTypeAndStatutBetweenDates(clientId, SmsType.UNIDES, statut, start, end, pageable);
+    }
+
+    public Page<SmsMessage> getMuldesByClient(String clientId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return smsRepo.findByClientIdAndType(clientId, SmsType.MULDES, pageable);
+    }
+
+    public Page<SmsMessage> getMuldesByClientAndStatut(String clientId, SmsStatus statut, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return smsRepo.findByClientIdAndTypeAndStatut(clientId, SmsType.MULDES, statut, pageable);
+    }
+
+    /** Parse une chaîne de numéros "destinataire" en liste. */
+    public static List<String> parseDestinataires(String raw) {
+        if (raw == null || raw.isBlank()) return List.of();
+
+        String s = raw.trim();
+
+        if ((s.startsWith("[") && s.endsWith("]"))) {
+            s = s.substring(1, s.length() - 1);
+            return Arrays.stream(s.split(","))
+                    .map(String::trim)
+                    .map(x -> x.replaceAll("^\"|\"$", ""))
+                    .filter(x -> !x.isBlank())
+                    .map(SmsService::normaliserNumero)
+                    .distinct()
+                    .collect(Collectors.toList());
+        }
+
+        String[] parts = s.split("[,;|\\s]+");
+        return Arrays.stream(parts)
+                .map(String::trim)
+                .filter(x -> !x.isBlank())
+                .map(SmsService::normaliserNumero)
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+    /** Normalise un numéro (ex: retire + et espaces, préfixe 241 si format court) */
+    public static String normaliserNumero(String n) {
+        String s = n.replace(" ", "").replace("+", "");
+        if (s.length() <= 9 && !s.startsWith("241")) s = "241" + s;
+        return s;
+    }
+
+    public Page<SmsMuldesResponse> getMuldesWithParsedRecipients(
+            String clientId, Integer page, Integer size, SmsStatus statut) {
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<SmsMessage> messages = (statut == null)
+                ? smsRepo.findByClientIdAndType(clientId, SmsType.MULDES, pageable)
+                : smsRepo.findByClientIdAndTypeAndStatut(clientId, SmsType.MULDES, statut, pageable);
+
+        // refs de la page courante
+        List<String> refs = messages.getContent().stream()
+                .map(SmsMessage::getRef)
+                .toList();
+
+        // charge tous les destinataires en une fois
+        var allRecipients = recRepo.findBySms_RefIn(refs);
+
+        // ref -> [numéros]
+        var recipientsByRef = allRecipients.stream()
+                .collect(Collectors.groupingBy(
+                        r -> r.getSms().getRef(),
+                        Collectors.mapping(SmsRecipient::getNumero, Collectors.toList())
+                ));
+
+        return messages.map(m -> new SmsMuldesResponse(
+                m.getRef(),
+                m.getClientId(),
+                m.getEmetteur(),
+                m.getCorps(),
+                m.getType(),
+                m.getStatut(),
+                m.getCreatedAt(),
+                recipientsByRef.getOrDefault(
+                        m.getRef(),
+                        parseDestinataires(m.getDestinataire())
+                )
+        ));
     }
 }
