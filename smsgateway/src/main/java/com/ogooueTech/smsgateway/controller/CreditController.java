@@ -10,8 +10,13 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
+// Swagger OpenAPI
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+
 @RestController
 @RequestMapping("/api/V1/credits")
+@Tag(name = "Credits", description = "Endpoints for managing credit requests (create, approve, reject, list)")
 public class CreditController {
 
     private final CreditService service;
@@ -21,12 +26,11 @@ public class CreditController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('CLIENT_USER')") // les clients ont le rôle MAKER
+    @PreAuthorize("hasAnyRole('CLIENT_USER')")
+    @Operation(summary = "Create a new credit request", tags = "Credits")
     public CreditRequestDto create(@RequestBody CreditCreateRequest body, Authentication auth) {
-        // Optionnel : sécurité supplémentaire
-        // si l'utilisateur courant est MAKER, vérifier qu'il crée bien pour "son" clientId
-        // (à implémenter si tu as la correspondance auth -> clientId)
-
+        // Optional: additional security
+        // if current user is MAKER, verify they are creating for "their" clientId
         return service.create(
                 body.clientId(),
                 body.quantity(),
@@ -34,21 +38,23 @@ public class CreditController {
         );
     }
 
-
     @PostMapping("/{id}/approve")
     @PreAuthorize("hasAnyRole('ADMIN')")
+    @Operation(summary = "Approve a credit request", tags = "Credits")
     public CreditRequestDto approve(@PathVariable UUID id, Authentication auth) {
         return service.approve(id, auth != null ? auth.getName() : "checker@system");
     }
 
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasAnyRole('ADMIN')")
+    @Operation(summary = "Reject a credit request", tags = "Credits")
     public CreditRequestDto reject(@PathVariable UUID id, @RequestBody CreditRejectRequest body, Authentication auth) {
         return service.reject(id, auth != null ? auth.getName() : "checker@system", body.reason());
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('MAKER','CHECKER','ADMIN')")
+    @Operation(summary = "List credit requests with optional filters", tags = "Credits")
     public Page<CreditRequestDto> list(@RequestParam(required = false) String clientId,
                                        @RequestParam(required = false) CreditStatus status,
                                        @RequestParam(defaultValue = "0") int page,

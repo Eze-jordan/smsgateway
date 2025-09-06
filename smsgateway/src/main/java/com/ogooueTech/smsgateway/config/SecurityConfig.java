@@ -59,6 +59,8 @@ public class SecurityConfig {
                                 "/api/V1/auth/**",
                                 "/api/V1/password/forgot",
                                 "/api/V1/password/reset",
+                                "/api/V1/manager/password/forgot",
+                                "/api/V1/manager/password/reset",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"
                         ).permitAll()
