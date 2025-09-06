@@ -16,26 +16,30 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+// Swagger OpenAPI
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+
 @RestController
 @RequestMapping(path = "/api/V1/sms", produces = "application/json")
+@Tag(name = "SMS", description = "Endpoints to send SMS (single, bulk, scheduled) and to query history")
 public class SmsController {
 
     private final SmsService smsService;
     public SmsController(SmsService smsService) { this.smsService = smsService; }
 
     @PostMapping(path = "/unides", consumes = "application/json")
+    @Operation(summary = "Send a single SMS (UNIDES)", tags = "SMS")
     public ResponseEntity<?> unides(@RequestHeader("X-API-Key") String apiKey,
                                     @RequestBody UnidesRequest req) {
         try {
             if (req == null || isBlank(req.clientId()) || isBlank(req.emetteur())
                     || isBlank(req.destinataire()) || isBlank(req.corps())) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Champs requis manquants"));
+                return ResponseEntity.badRequest().body(Map.of("error", "Missing required fields"));
             }
 
-            // 1) Valider la clé et l’appartenance
             var client = smsService.assertApiKey(apiKey, req.clientId());
 
-            // 2) Créer + envoyer
             SmsMessage sms = smsService.createUnides(client.getIdclients(), req.emetteur(), req.destinataire(), req.corps());
             smsService.envoyerImmediate(sms);
 
@@ -48,18 +52,19 @@ public class SmsController {
                     ? 401 : 400;
             return ResponseEntity.status(status).body(Map.of("error", msg));
         } catch (Exception ex) {
-            return ResponseEntity.internalServerError().body(Map.of("error", "Erreur serveur", "details", ex.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Server error", "details", ex.getMessage()));
         }
     }
 
     @PostMapping(path = "/muldes", consumes = "application/json")
+    @Operation(summary = "Send bulk SMS immediately (MULDES)", tags = "SMS")
     public ResponseEntity<?> muldes(@RequestHeader("X-API-Key") String apiKey,
                                     @RequestBody MuldesRequest req) {
         try {
             if (req == null || isBlank(req.clientId()) || isBlank(req.emetteur())
                     || req.numeros() == null || req.numeros().isEmpty()
                     || isBlank(req.corps())) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Champs requis manquants"));
+                return ResponseEntity.badRequest().body(Map.of("error", "Missing required fields"));
             }
 
             var client = smsService.assertApiKey(apiKey, req.clientId());
@@ -75,11 +80,12 @@ public class SmsController {
                     ? 401 : 400;
             return ResponseEntity.status(status).body(Map.of("error", msg));
         } catch (Exception ex) {
-            return ResponseEntity.internalServerError().body(Map.of("error", "Erreur serveur", "details", ex.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Server error", "details", ex.getMessage()));
         }
     }
 
     @PostMapping(path = "/muldesp", consumes = "application/json")
+    @Operation(summary = "Schedule bulk SMS over a period (MULDESP)", tags = "SMS")
     public ResponseEntity<?> muldesp(@RequestHeader("X-API-Key") String apiKey,
                                      @RequestBody MuldespRequest req) {
         try {
@@ -88,7 +94,7 @@ public class SmsController {
                     || isBlank(req.corps())
                     || req.dateDebut() == null || req.nbParJour() == null
                     || req.intervalleMinutes() == null || req.dateFin() == null) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Paramètres de planification manquants"));
+                return ResponseEntity.badRequest().body(Map.of("error", "Missing scheduling parameters"));
             }
 
             var client = smsService.assertApiKey(apiKey, req.clientId());
@@ -112,7 +118,7 @@ public class SmsController {
                     ? 401 : 400;
             return ResponseEntity.status(status).body(Map.of("error", msg));
         } catch (Exception ex) {
-            return ResponseEntity.internalServerError().body(Map.of("error", "Erreur serveur", "details", ex.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Server error", "details", ex.getMessage()));
         }
     }
 
@@ -133,23 +139,27 @@ public class SmsController {
     /* ===== Helpers ===== */
     private boolean isBlank(String s) { return s == null || s.isBlank(); }
 
-    /** Convertit l’absence de X-API-Key en 401 (au lieu d’un 400 générique). */
+    /** Convert missing X-API-Key header into 401 instead of generic 400. */
     @ExceptionHandler(MissingRequestHeaderException.class)
+    @Operation(summary = "Handle missing headers (maps missing X-API-Key to 401)", tags = "SMS")
     public ResponseEntity<?> onMissingHeader(MissingRequestHeaderException ex) {
         if ("X-API-Key".equals(ex.getHeaderName())) {
             return ResponseEntity.status(401).body(Map.of("error", "Clé API requise"));
         }
         return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
     }
-    // Exemple : GET /api/v1/sms-messages/user/24106234567
+
+    // Example: GET /api/v1/sms-messages/user/24106234567
     @GetMapping("/user/{numero}")
+    @Operation(summary = "Get SMS sent to a given recipient number", tags = "SMS")
     public ResponseEntity<List<SmsMessage>> getSmsByDestinataire(@PathVariable String numero) {
         return ResponseEntity.ok(smsService.getSmsEnvoyesByDestinataire(numero));
     }
 
     // GET /api/V1/sms/client/{clientId}/unides?page=0&size=20
-    // Filtres optionnels: &statut=ENVOYE&start=2025-09-01T00:00:00&end=2025-09-04T23:59:59
+    // Optional filters: &statut=ENVOYE&start=2025-09-01T00:00:00&end=2025-09-04T23:59:59
     @GetMapping("/client/{clientId}/unides")
+    @Operation(summary = "List UNIDES SMS by client with optional filters", tags = "SMS")
     public ResponseEntity<Page<SmsMessage>> getUnidesByClient(
             @PathVariable String clientId,
             @RequestParam(required = false) SmsStatus statut,
@@ -172,8 +182,9 @@ public class SmsController {
     }
 
     // GET /api/V1/sms/client/{clientId}/muldes?page=0&size=20
-    // Optionnel : &statut=ENVOYE
+    // Optional: &statut=ENVOYE
     @GetMapping("/client/{clientId}/muldes")
+    @Operation(summary = "List MULDES SMS by client with optional status filter", tags = "SMS")
     public ResponseEntity<Page<SmsMessage>> getMuldesByClient(
             @PathVariable String clientId,
             @RequestParam(defaultValue = "0") int page,
@@ -187,8 +198,9 @@ public class SmsController {
     }
 
     // GET /api/V1/sms/client/{clientId}/muldes-with-recipients?page=0&size=20
-    // Optionnel: &statut=ENVOYE
+    // Optional: &statut=ENVOYE
     @GetMapping("/client/{clientId}/muldes-with-recipients")
+    @Operation(summary = "List MULDES SMS with parsed recipients by client", tags = "SMS")
     public ResponseEntity<Page<SmsMuldesResponse>> getMuldesWithRecipients(
             @PathVariable String clientId,
             @RequestParam(defaultValue = "0") Integer page,

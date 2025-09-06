@@ -18,9 +18,14 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+// Swagger OpenAPI
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+
 @RestController
 @RequestMapping(value = "/api/V1/contacts", produces = MediaType.APPLICATION_JSON_VALUE)
 @Validated
+@Tag(name = "Contacts", description = "Endpoints for managing client contacts and groups")
 public class ClientsContactsController {
 
     private final ClientsContactsService service;
@@ -29,8 +34,9 @@ public class ClientsContactsController {
         this.service = service;
     }
 
-    /* ---------- Create (ajouter un contact dans un groupe) ---------- */
+    /* ---------- Create (add a contact to a group) ---------- */
     @PostMapping(value = "/create", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Create a contact in a group", tags = "Contacts")
     public ResponseEntity<ClientsContacts> create(@Valid @RequestBody CreateContactRequest req) {
         ClientsContacts saved = service.addToGroup(req.groupId(), req.number(), req.name());
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -40,27 +46,30 @@ public class ClientsContactsController {
         return ResponseEntity.created(location).body(saved);
     }
 
-    /* ---------- NEW: List ALL contacts ---------- */
+    /* ---------- List ALL contacts ---------- */
     @GetMapping
+    @Operation(summary = "List all contacts", tags = "Contacts")
     public ResponseEntity<List<ClientsContacts>> listAll() {
         return ResponseEntity.ok(service.listAll());
     }
 
     /* ---------- Get one (UUID) ---------- */
-    // Contrainte regex pour éviter de “matcher” /group/... ou /import/...
     @GetMapping("/{id:[0-9a-fA-F\\-]{36}}")
+    @Operation(summary = "Get contact by ID", tags = "Contacts")
     public ResponseEntity<ClientsContacts> getById(@PathVariable String id) {
         return ResponseEntity.ok(service.get(id));
     }
 
     /* ---------- List by group ---------- */
     @GetMapping("/group/{groupId}")
+    @Operation(summary = "List contacts by group", tags = "Contacts")
     public ResponseEntity<List<ClientsContacts>> listByGroup(@PathVariable("groupId") @NotBlank String groupId) {
         return ResponseEntity.ok(service.listByGroup(groupId));
     }
 
-    /* ---------- Patch (modifier numéro/nom) ---------- */
+    /* ---------- Patch (update number/name) ---------- */
     @PatchMapping(value = "/{id:[0-9a-fA-F\\-]{36}}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Update a contact (number or name)", tags = "Contacts")
     public ResponseEntity<ClientsContacts> patch(@PathVariable String id,
                                                  @Valid @RequestBody PatchContactRequest req) {
         return ResponseEntity.ok(service.patch(id, req.number(), req.name()));
@@ -68,13 +77,15 @@ public class ClientsContactsController {
 
     /* ---------- Delete ---------- */
     @DeleteMapping("/{id:[0-9a-fA-F\\-]{36}}")
+    @Operation(summary = "Delete a contact", tags = "Contacts")
     public ResponseEntity<Void> delete(@PathVariable String id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
 
-    /* ---------- Move (déplacer un contact vers un autre groupe du même client) ---------- */
+    /* ---------- Move (move a contact to another group) ---------- */
     @PostMapping(value = "/{contactId:[0-9a-fA-F\\-]{36}}/move", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Move a contact to another group", tags = "Contacts")
     public ResponseEntity<ClientsContacts> move(@PathVariable String contactId,
                                                 @Valid @RequestBody MoveRequest req) {
         ClientsContacts moved = service.move(contactId, req.targetGroupId());
@@ -83,20 +94,21 @@ public class ClientsContactsController {
 
     /* ---------- Import CSV (multipart) ---------- */
     @PostMapping(value = "/import/{groupId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Import contacts from CSV", tags = "Contacts")
     public ResponseEntity<ImportReportxls> importCsv(@PathVariable String groupId,
                                                      @RequestPart("file") MultipartFile file) throws IOException {
         ImportReportxls report = service.importCsvToGroup(groupId, file.getInputStream(), StandardCharsets.UTF_8);
         return ResponseEntity.ok(report);
     }
 
+    /* ---------- Import XLSX (multipart) ---------- */
     @PostMapping(value = "/import-xlsx/{groupId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Import contacts from Excel (XLSX)", tags = "Contacts")
     public ResponseEntity<ClientsContactsService.ImportReport> importXlsx(@PathVariable String groupId,
                                                                           @RequestPart("file") MultipartFile file) throws IOException {
         ClientsContactsService.ImportReport report = service.importXlsxToGroup(groupId, file.getInputStream());
         return ResponseEntity.ok(report);
     }
-
-
 
     /* ===================== DTOs ===================== */
 

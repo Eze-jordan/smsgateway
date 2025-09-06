@@ -1,16 +1,17 @@
 package com.ogooueTech.smsgateway.controller;
+
 import com.ogooueTech.smsgateway.model.RepositoryData;
 import com.ogooueTech.smsgateway.service.RepositoryDataService;
-import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/referentiel")
-@Tag(name = "Référentiel", description = "API pour gérer les entrées du référentiel")
+@Tag(name = "Repository", description = "API for managing repository entries")
 public class RepositoryDataController {
 
     private final RepositoryDataService repositoryDataService;
@@ -19,58 +20,57 @@ public class RepositoryDataController {
         this.repositoryDataService = repositoryDataService;
     }
 
-    @Operation(summary = "Récupérer toutes les données du référentiel")
     @GetMapping("/all")
+    @Operation(summary = "Get all repository data", tags = "Repository")
     public ResponseEntity<List<RepositoryData>> getAll() {
         return repositoryDataService.getAll();
     }
 
-    @Operation(summary = "Récupérer les données par catégorie")
     @GetMapping("/categorie/{refCategory}")
+    @Operation(summary = "Get repository data by category", tags = "Repository")
     public ResponseEntity<List<RepositoryData>> getByCategory(@PathVariable String refCategory) {
         return repositoryDataService.getAllByCategory(refCategory);
     }
 
-    @Operation(summary = "Récupérer une donnée par son ID")
     @GetMapping("/{id}")
+    @Operation(summary = "Get a repository entry by ID", tags = "Repository")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         return repositoryDataService.getById(id);
     }
 
-    @Operation(summary = "Rechercher une donnée par mot-clé")
     @GetMapping("/search")
+    @Operation(summary = "Search repository data by keyword", tags = "Repository")
     public ResponseEntity<List<RepositoryData>> search(@RequestParam("q") String keyword) {
         return repositoryDataService.search(keyword);
     }
 
-    @Operation(summary = "Créer une nouvelle entrée dans le référentiel")
     @PostMapping
+    @Operation(summary = "Create a new repository entry", tags = "Repository")
     public ResponseEntity<?> create(@RequestBody RepositoryData data) {
         return repositoryDataService.create(data);
     }
 
-    @Operation(summary = "Créer plusieurs entrées dans le référentiel")
     @PostMapping("/batch")
+    @Operation(summary = "Create multiple repository entries", tags = "Repository")
     public ResponseEntity<?> createBatch(@RequestBody List<RepositoryData> dataList) {
         return repositoryDataService.createBatch(dataList);
     }
 
-    @Operation(summary = "Modifier une entrée existante")
     @PutMapping("/{id}")
+    @Operation(summary = "Update an existing repository entry", tags = "Repository")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody RepositoryData updated) {
         return repositoryDataService.update(id, updated);
     }
 
-    @Operation(summary = "Supprimer une entrée du référentiel")
     @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a repository entry", tags = "Repository")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         return repositoryDataService.delete(id);
     }
 
     @GetMapping("/categories")
-    @Operation(summary = "récupère toutes les valeurs distinctes de refCategory")
+    @Operation(summary = "Get all distinct refCategory values", tags = "Repository")
     public ResponseEntity<List<String>> getAllRefCategories() {
-        // ✅ appel via l'instance injectée
         return repositoryDataService.getAllDistinctRefCategories();
     }
 }
