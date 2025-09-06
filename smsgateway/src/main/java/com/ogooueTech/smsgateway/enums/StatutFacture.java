@@ -1,5 +1,3 @@
 package com.ogooueTech.smsgateway.enums;
 
-public enum StatutFacture {
-    BROUILLON, EMISE, ENCAISSEE, ANNULEE
-}
+public enum StatutFacture { DRAFT, ISSUED, PAID, CANCELED }
