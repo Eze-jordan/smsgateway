@@ -1,6 +1,7 @@
 package com.ogooueTech.smsgateway.service;
 
 import com.ogooueTech.smsgateway.dtos.ClientDTO;
+import com.ogooueTech.smsgateway.dtos.SoldeNetResponse;
 import com.ogooueTech.smsgateway.enums.Role;
 import com.ogooueTech.smsgateway.enums.StatutCompte;
 import com.ogooueTech.smsgateway.mapper.ClientMapper;
@@ -269,6 +270,20 @@ public class ClientService {
                 .orElseThrow(() -> new EntityNotFoundException("Client introuvable avec l'email: " + email));
         return c.getCleApi();
     }
+    @jakarta.transaction.Transactional(Transactional.TxType.SUPPORTS)
+    public SoldeNetResponse getSoldeNetDtoByClientId(String clientId) {
+        Client c = clientRepository.findById(clientId)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Client introuvable: " + clientId));
+        int v = c.getSoldeNet() == null ? 0 : c.getSoldeNet();
+        return new com.ogooueTech.smsgateway.dtos.SoldeNetResponse(c.getIdclients(),
+                c.getTypeCompte() != null ? c.getTypeCompte().name() : null, v);
+    }
 
+    @jakarta.transaction.Transactional(Transactional.TxType.SUPPORTS)
+    public int getSoldeNetByClientId(String clientId) {
+        Client c = clientRepository.findById(clientId)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Client introuvable: " + clientId));
+        return c.getSoldeNet() == null ? 0 : c.getSoldeNet();
+    }
 
 }
