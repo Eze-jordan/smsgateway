@@ -2,6 +2,7 @@ package com.ogooueTech.smsgateway.controller;
 
 import com.ogooueTech.smsgateway.dtos.ChangePasswordRequest;
 import com.ogooueTech.smsgateway.dtos.ClientDTO;
+import com.ogooueTech.smsgateway.dtos.SoldeNetResponse;
 import com.ogooueTech.smsgateway.service.ClientService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
@@ -89,6 +90,12 @@ public class ClientController {
             return ResponseEntity.internalServerError()
                     .body(Map.of("error", "Erreur serveur", "details", ex.getMessage()));
         }
+    }
+
+    /** Par ID technique client (idclients) */
+    @GetMapping("/{id}/solde-net")
+    public ResponseEntity<SoldeNetResponse> getSoldeNetById(@PathVariable String id) {
+        return ResponseEntity.ok(clientService.getSoldeNetDtoByClientId(id));
     }
 
 }
