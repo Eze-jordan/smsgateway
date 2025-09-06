@@ -114,6 +114,17 @@
 			<version>5.2.5</version>
 		</dependency>
 
+		<!-- Rendu HTML -> PDF -->
+		<dependency>
+			<groupId>com.openhtmltopdf</groupId>
+			<artifactId>openhtmltopdf-pdfbox</artifactId>
+			<version>1.0.10</version>
+		</dependency>
+		<!-- Thymeleaf (versions gérées par Spring Boot BOM) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-thymeleaf</artifactId>
+		</dependency>
 
 		</dependencies>
 
