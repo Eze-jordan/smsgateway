@@ -11,6 +11,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -37,7 +38,7 @@ public class Client implements UserDetails {
     // alias expéditeur (11 caractères max selon les pratiques SMS)
     @Column(length = 11)
     private String emetteur;
-    private Double coutSmsTtc;
+    private BigDecimal coutSmsTtc;
     @Enumerated(EnumType.STRING)
     private TypeCompte typeCompte; // PREPAYE ou POSTPAYE
 
@@ -142,11 +143,11 @@ public class Client implements UserDetails {
         this.emetteur = emetteur;
     }
 
-    public Double getCoutSmsTtc() {
+    public BigDecimal getCoutSmsTtc() {
         return coutSmsTtc;
     }
 
-    public void setCoutSmsTtc(Double coutSmsTtc) {
+    public void setCoutSmsTtc(BigDecimal coutSmsTtc) {
         this.coutSmsTtc = coutSmsTtc;
     }
 
