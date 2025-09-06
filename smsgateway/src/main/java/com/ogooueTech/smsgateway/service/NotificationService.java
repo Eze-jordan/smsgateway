@@ -9,6 +9,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+// imports utiles à ajouter :
+import com.ogooueTech.smsgateway.model.Facture;
+import org.springframework.core.io.ByteArrayResource;
+import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -155,6 +163,64 @@ public class NotificationService {
         } catch (MessagingException e) {
             e.printStackTrace();
         }
+    }
+
+    @Value("${app.mail.from:notify@eservices-gabon.com}")
+    private String from; // centralise l'expéditeur
+    public void envoyerFacture(Facture f, byte[] pdfBytes) {
+        if (f.getClient() == null || f.getClient().getEmail() == null) {
+            throw new IllegalStateException("Email client manquant pour l'envoi de facture " + f.getId());
+        }
+
+        String numero = "INV-" + f.getId().substring(0, 8).toUpperCase();
+        String periode = f.getDateDebut().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                + " - " + f.getDateFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String total = formatFcfa(f.getMontant()); // ex: 24 000
+
+        String subject = "Votre facture " + numero + " — " + total + " FCFA";
+        String html = """
+        <div style="font-family: Arial, sans-serif; background:#f9f9f9; padding:24px">
+          <div style="max-width:640px;margin:auto;background:#fff;border-radius:8px;padding:24px">
+            <h2 style="margin:0 0 12px 0;color:#2c3e50">Facture %s</h2>
+            <p style="margin:0 0 8px 0"><strong>Client :</strong> %s</p>
+            <p style="margin:0 0 8px 0"><strong>Période :</strong> %s</p>
+            <p style="margin:0 0 8px 0"><strong>Consommation :</strong> %d SMS</p>
+            <p style="margin:0 0 8px 0"><strong>Total TTC :</strong> %s FCFA</p>
+            <p>La facture PDF est jointe à ce message.</p>
+            <p style="color:#999;font-size:12px;margin-top:16px">— SMS-GATEWAY</p>
+          </div>
+        </div>
+        """.formatted(
+                numero,
+                nullToDash(f.getClient().getRaisonSociale()),
+                periode,
+                f.getConsommationSms(),
+                total
+        );
+
+        try {
+            MimeMessage message = javaMailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(f.getClient().getEmail());
+            helper.setSubject(subject);
+            helper.setText(html, true);
+            helper.addAttachment(("Facture-" + numero + ".pdf").replace(' ', '_'),
+                    new ByteArrayResource(pdfBytes));
+            javaMailSender.send(message);
+        } catch (MessagingException e) {
+            throw new IllegalStateException("Envoi email facture échoué: " + e.getMessage(), e);
+        }
+    }
+
+    private String nullToDash(String v) { return (v == null || v.isBlank()) ? "-" : v; }
+
+    private String formatFcfa(BigDecimal v) {
+        if (v == null) return "0";
+        NumberFormat nf = NumberFormat.getInstance(Locale.FRENCH);
+        nf.setMinimumFractionDigits(0);
+        nf.setMaximumFractionDigits(0);
+        return nf.format(v);
     }
 
 
