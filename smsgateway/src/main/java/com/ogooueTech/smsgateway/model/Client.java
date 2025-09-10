@@ -34,6 +34,13 @@ public class Client implements UserDetails {
     private String email;
     private String nif;
     private String rccm;
+    /**
+     * Mémorise le dernier mouvement de solde :
+     * - PREPAYE : dernier crédit (nb de SMS ajoutés)
+     * - POSTPAYE: dernière conso facturée (nb de SMS)
+     */
+    @Column(name = "last_solde_net")
+    private Integer lastSoldeNet;
 
     // alias expéditeur (11 caractères max selon les pratiques SMS)
     @Column(length = 11)
@@ -50,7 +57,11 @@ public class Client implements UserDetails {
 
     @Column(unique = true, nullable = false)
     private String cleApi; // utilisée pour l’API (X-API-Key)
+    // Client.java
+    @Enumerated(EnumType.STRING)        // persiste l’ENUM en clair
     private Role role;
+
+
     @Enumerated(EnumType.STRING)
     private StatutCompte statutCompte; // ACTIF ou SUSPENDU
 
@@ -185,6 +196,14 @@ public class Client implements UserDetails {
 
     public StatutCompte getStatutCompte() {
         return statutCompte;
+    }
+
+    public Integer getLastSoldeNet() {
+        return lastSoldeNet;
+    }
+
+    public void setLastSoldeNet(Integer lastSoldeNet) {
+        this.lastSoldeNet = lastSoldeNet;
     }
 
     public void setStatutCompte(StatutCompte statutCompte) {
