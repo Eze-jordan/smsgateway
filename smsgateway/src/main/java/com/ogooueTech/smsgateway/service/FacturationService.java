@@ -65,11 +65,11 @@ public class FacturationService {
             BigDecimal prixUnitaireInt = c.getCoutSmsTtc(); // FCFA/SMS entier
             if (prixUnitaireInt == null) { missingPrice++; continue; }
 
-            // Convertir en BigDecimal (monnaie sans décimales en FCFA)
+            //Convertir en BigDecimal (FCFA = 0 décimale)
             BigDecimal prixUnitaire = BigDecimal.valueOf(prixUnitaireInt.longValue()); // scale 0
             BigDecimal montant = prixUnitaire
                     .multiply(BigDecimal.valueOf(conso))
-                    .setScale(0, RoundingMode.HALF_UP); // pas de décimales en FCFA
+                    .setScale(0, RoundingMode.HALF_UP); // cohérent avec FCFA
 
             boolean dejaCree = factureRepository
                     .findByClientAndDateDebutAndDateFin(c, debut, fin)
@@ -86,6 +86,8 @@ public class FacturationService {
             f.setMontant(montant);           // BigDecimal
 
             factureRepository.save(f);
+            // ✅ POSTPAYE : mémoriser la conso du cycle
+            c.setLastSoldeNet(conso);
 
             c.setSoldeNet(0);
             clientRepository.save(c);
@@ -96,7 +98,13 @@ public class FacturationService {
         return new BillingRunResult(created, zero, dup, missingPrice);
     }
 
-
+    /**
+     * Récupère toutes les factures en base
+     */
+    @Transactional(readOnly = true)
+    public List<Facture> getAllFactures() {
+        return factureRepository.findAll();
+    }
     // Petit DTO de résumé (mets-le dans un fichier séparé si tu préfères)
     public record BillingRunResult(int generated, int skippedZero, int skippedDuplicate, int skippedMissingPrice) {}
 }

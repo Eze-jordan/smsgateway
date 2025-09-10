@@ -138,7 +138,7 @@ public class ClientsGroupsServiceImpl implements ClientsGroupsService {
     @Transactional
     public ClientsGroups createDefaultGroup(Client client) {
         // Nom du groupe par défaut
-        String defaultName = "Contacts";
+        String defaultName = "Default_group";
 
         // Vérifie si un groupe par défaut existe déjà pour ce client
         if (groupsRepo.existsByClient_IdclientsAndNomGroupeIgnoreCase(client.getIdclients(), defaultName)) {

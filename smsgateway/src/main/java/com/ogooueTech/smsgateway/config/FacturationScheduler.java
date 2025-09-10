@@ -22,10 +22,6 @@ public class FacturationScheduler {
     private final CalendrierFacturationRepository calendrierRepository;
     private final FacturationService facturationService;
 
-    // Exemple: application.yml -> app.billing.sms-price: 0.020
-    @Value("${app.billing.sms-price:0.020}")
-    private BigDecimal prixUnitaire;
-
     public FacturationScheduler(ExerciceRepository exerciceRepository, CalendrierFacturationRepository calendrierRepository, FacturationService facturationService) {
         this.exerciceRepository = exerciceRepository;
         this.calendrierRepository = calendrierRepository;

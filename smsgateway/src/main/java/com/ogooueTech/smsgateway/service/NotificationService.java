@@ -45,7 +45,7 @@ public class NotificationService {
             helper.setSubject("Votre code d'activation");
 
             String htmlContent = """
-            <div style="font-family: Arial, sans-serif; background-color: #f9f9f9; padding: 30px;">
+            <div style="font-family: Arial, sans-serif; background-color: #83BE40; padding: 30px;">
                 <div style="max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
                     <h2 style="text-align: center; color: #2c3e50;">Activation de compte</h2>
                     <p>Bonjour M/Mme/Mlle.<strong>%s</strong>,</p>
@@ -68,7 +68,7 @@ public class NotificationService {
         }
     }
 
-    /** Envoie au client son ID, son email, son MDP temporaire et sa clé API */
+    /** Envoie au client son ID, son email, son MDP temporaire */
     public void envoyerAccesClient(Client client, String rawPassword) {
         MimeMessage message = javaMailSender.createMimeMessage();
         try {
@@ -78,7 +78,7 @@ public class NotificationService {
             helper.setSubject("Vos accès SMS-GATEWAY");
 
             String html = """
-            <div style="font-family: Arial, sans-serif; background-color: #f9f9f9; padding: 30px;">
+            <div style="font-family: Arial, sans-serif; background-color: #83BE40; padding: 30px;">
               <div style="max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
                 <h2 style="text-align: center; color: #2c3e50;">Bienvenue sur SMS-GATEWAY</h2>
                 <p>Bonjour <strong>%s</strong>,</p>

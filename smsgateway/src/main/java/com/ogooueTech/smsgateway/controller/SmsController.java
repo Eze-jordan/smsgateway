@@ -140,7 +140,7 @@ public class SmsController {
     private boolean isBlank(String s) { return s == null || s.isBlank(); }
 
     /** Convert missing X-API-Key header into 401 instead of generic 400. */
-    @ExceptionHandler(MissingRequestHeaderException.class)
+//    @ExceptionHandler(MissingRequestHeaderException.class)
     @Operation(summary = "Handle missing headers (maps missing X-API-Key to 401)", tags = "SMS")
     public ResponseEntity<?> onMissingHeader(MissingRequestHeaderException ex) {
         if ("X-API-Key".equals(ex.getHeaderName())) {

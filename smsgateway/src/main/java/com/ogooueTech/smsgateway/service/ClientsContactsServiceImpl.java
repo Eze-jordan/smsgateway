@@ -10,8 +10,6 @@ import com.ogooueTech.smsgateway.repository.ClientsGroupsRepository;
 import io.jsonwebtoken.io.IOException; // ⚠️ Import probablement inutile (collision avec java.io.IOException)
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
